@@ -1,8 +1,9 @@
-v1.0.1更新内容：
+v1.1.0更新内容：
 pxd 改名版，fork 自甬哥 x-ui-yg v26.6.18。
+v1.1.0：数据库改名为 /etc/pxd/pxd.db，旧路径 /etc/x-ui-yg/x-ui-yg.db 保留软链接，安装/升级自动迁移已有数据。
 v1.0.1：脚本启动先切到 /root，修复当前目录已被删除时 chdir/getcwd 报错。
 1：面板进程名、systemd/OpenRC 服务、快捷命令、安装目录全部由 x-ui 改为 pxd，适用于宿主机禁止 x-ui 进程名的 LXC 容器。
 2：脚本自更新与版本检查地址改为 ytjk/pxd，不会更新回原版。
-3：安装时自动清理旧版 x-ui 服务与快捷命令，数据库 /etc/x-ui-yg/x-ui-yg.db 保留不变。
+3：安装时自动清理旧版 x-ui 服务与快捷命令，数据库数据保留并迁移到 /etc/pxd/pxd.db。
 项目地址：https://github.com/ytjk/pxd
 上游教程：https://ygkkk.blogspot.com/2023/05/reality-xui-chatgpt.html

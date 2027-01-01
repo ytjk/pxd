@@ -155,6 +155,19 @@ fi
 fi
 }
 
+pxddb(){
+mkdir -p /etc/pxd /etc/x-ui-yg
+for ext in "" "-wal" "-shm" "-journal"; do
+if [ -f "/etc/x-ui-yg/x-ui-yg.db${ext}" ] && [ ! -L "/etc/x-ui-yg/x-ui-yg.db${ext}" ]; then
+if [ -e "/etc/pxd/pxd.db${ext}" ]; then
+mv "/etc/pxd/pxd.db${ext}" "/etc/pxd/pxd.db${ext}.bak-$(date +%Y%m%d%H%M%S)"
+fi
+mv "/etc/x-ui-yg/x-ui-yg.db${ext}" "/etc/pxd/pxd.db${ext}"
+fi
+ln -sf "/etc/pxd/pxd.db${ext}" "/etc/x-ui-yg/x-ui-yg.db${ext}"
+done
+}
+
 serinstall(){
 green "下载并安装pxd相关组件……"
 # 清理旧版 x-ui 服务与快捷命令，避免残留 x-ui 进程（数据库目录保留，面板数据不丢）
@@ -177,6 +190,7 @@ mv -f x-ui.service pxd.service
 fi
 chmod +x pxd bin/xray-linux-${cpu}
 cp -f pxd.service /etc/systemd/system/ >/dev/null 2>&1
+pxddb
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable pxd >/dev/null 2>&1
 systemctl start pxd >/dev/null 2>&1
@@ -368,8 +382,8 @@ resinstall
 
 update() {
 yellow "升级也有可能出意外哦，建议如下："
-yellow "一、点击pxd面版中的备份与恢复，下载备份文件x-ui-yg.db"
-yellow "二、在 /etc/x-ui-yg 路径导出备份文件x-ui-yg.db"
+yellow "一、点击pxd面版中的备份与恢复，下载备份文件"
+yellow "二、在 /etc/pxd 路径导出备份文件pxd.db"
 readp "确定升级，请按回车(退出请按ctrl+c):" ins
 if [[ -z $ins ]]; then
 if [[ x"${release}" == x"alpine" ]]; then
@@ -388,8 +402,8 @@ fi
 
 uninstall() {
 yellow "本次卸载将清除所有数据，建议如下："
-yellow "一、点击pxd面版中的备份与恢复，下载备份文件x-ui-yg.db"
-yellow "二、在 /etc/x-ui-yg 路径导出备份文件x-ui-yg.db"
+yellow "一、点击pxd面版中的备份与恢复，下载备份文件"
+yellow "二、在 /etc/pxd 路径导出备份文件pxd.db"
 readp "确定卸载，请按回车(退出请按ctrl+c):" ins
 if [[ -z $ins ]]; then
 if [[ x"${release}" == x"alpine" ]]; then
@@ -407,7 +421,7 @@ kill -15 $(cat /usr/local/pxd/pxdargopid.log 2>/dev/null) >/dev/null 2>&1
 kill -15 $(cat /usr/local/pxd/pxdargoympid.log 2>/dev/null) >/dev/null 2>&1
 kill -15 $(cat /usr/local/pxd/pxdwpphid.log 2>/dev/null) >/dev/null 2>&1
 kill -15 $(pgrep -f 'webpxd' 2>/dev/null) >/dev/null 2>&1
-rm -rf /root/webpxd /etc/local.d/alpinesub.start /usr/local/pxd/ /etc/x-ui-yg/ /usr/bin/pxd pxd_update ygkkkcaz
+rm -rf /root/webpxd /etc/local.d/alpinesub.start /usr/local/pxd/ /etc/x-ui-yg/ /etc/pxd/ /usr/bin/pxd pxd_update ygkkkcaz
 systemctl stop x-ui >/dev/null 2>&1
 systemctl disable x-ui >/dev/null 2>&1
 rm -rf /usr/local/x-ui/ /etc/systemd/system/x-ui.service /usr/bin/x-ui /etc/init.d/x-ui
