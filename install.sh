@@ -397,6 +397,8 @@ systemctl stop pxd
 fi
 serinstall && sleep 2
 restart
+pxdgo
+cronpxd
 curl -sL https://raw.githubusercontent.com/ytjk/pxd/main/version | awk -F "更新内容" '{print $1}' | head -n 1 > /usr/local/pxd/v
 green "pxd更新完成" && sleep 2 && pxd
 else
