@@ -178,7 +178,7 @@ rc-service x-ui stop >/dev/null 2>&1
 rc-update del x-ui default >/dev/null 2>&1
 rm -f /etc/init.d/x-ui
 cd /usr/local/
-curl -L -o /usr/local/pxd-linux-${cpu}.tar.gz -# --retry 2 --insecure https://github.com/yonggekkk/x-ui-yg/releases/download/xui_yg/x-ui-linux-${cpu}.tar.gz
+curl -L -o /usr/local/pxd-linux-${cpu}.tar.gz -# --retry 2 --insecure https://github.com/ytjk/pxd/releases/download/v1.1.1/pxd-linux-${cpu}.tar.gz
 mkdir -p /usr/local/pxd
 tar zxvf pxd-linux-${cpu}.tar.gz -C /usr/local/pxd --strip-components=1 > /dev/null 2>&1
 rm pxd-linux-${cpu}.tar.gz -f

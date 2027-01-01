@@ -41,7 +41,7 @@ ps aux | grep -i x-ui   # 应无面板进程
 
 ## 说明
 
-- 面板二进制仍从上游 x-ui-yg 的 Release 下载（本仓库没有 Release），下载后在本地改名为 `pxd` 再启动；面板功能与上游一致，二进制未开源，介意者请勿使用。
+- 面板包固定在本仓库的 [v1.1.1 Release](https://github.com/ytjk/pxd/releases/tag/v1.1.1)（`pxd-linux-amd64.tar.gz` / `pxd-linux-arm64.tar.gz`），安装脚本只从自己仓库下载，不随上游变化；下载后在本地改名为 `pxd` 再启动。面板功能与上游一致，二进制未开源，介意者请勿使用。
 - 数据库实际文件是 `/etc/pxd/pxd.db`。上游二进制写死的路径 `/etc/x-ui-yg/x-ui-yg.db` 保留为指向它的软链接，安装/升级时自动迁移已有数据（含 `-wal`/`-shm`/`-journal`），面板备份下载的文件名可能仍显示旧名，内容就是这个库。
 - Xray 子进程名仍为 `xray-linux-amd64` / `xray-linux-arm64`，Argo 的 `cloudflared` 也不变，它们不叫 x-ui。
 - 支持纯 IPv4、纯 IPv6、AMD64、ARM64，支持 Alpine，推荐最新 Ubuntu。
