@@ -62,7 +62,7 @@ if [ ! -f pxd_update ]; then
 green "首次安装pxd脚本必要的依赖……"
 if [[ x"${release}" == x"alpine" ]]; then
 apk update
-apk add wget curl tar jq iptables tzdata openssl busybox-extras expect git socat iproute2 coreutils util-linux 
+apk add bash python3 xxd wget curl tar jq iptables tzdata openssl busybox-extras expect git socat iproute2 coreutils util-linux 
 apk add virt-what
 else
 if [[ $release = Centos && ${vsid} =~ 8 ]]; then
@@ -191,9 +191,11 @@ fi
 chmod +x pxd bin/xray-linux-${cpu}
 cp -f pxd.service /etc/systemd/system/ >/dev/null 2>&1
 pxddb
+if [[ x"${release}" != x"alpine" ]]; then
 systemctl daemon-reload >/dev/null 2>&1
 systemctl enable pxd >/dev/null 2>&1
 systemctl start pxd >/dev/null 2>&1
+fi
 cd
 rm /usr/bin/pxd -f
 curl -L -o /usr/bin/pxd -# --retry 2 --insecure https://raw.githubusercontent.com/ytjk/pxd/main/install.sh
@@ -205,6 +207,8 @@ command="/usr/local/pxd/pxd"
 directory="/usr/local/${name}"
 pidfile="/var/run/${name}.pid"
 command_background="yes"
+output_log="/var/log/pxd.log"
+error_log="/var/log/pxd.log"
 depend() {
 need networking 
 }' > /etc/init.d/pxd
@@ -228,7 +232,7 @@ systemctl daemon-reload
 systemctl reset-failed
 fi
 rm /usr/bin/pxd -f
-rm /etc/x-ui-yg/ -rf
+rm -f /etc/x-ui-yg/x-ui-yg.db /etc/x-ui-yg/x-ui-yg.db-wal /etc/x-ui-yg/x-ui-yg.db-shm /etc/x-ui-yg/x-ui-yg.db-journal
 rm /usr/local/pxd/ -rf
 rm -rf pxd_update
 exit
@@ -426,6 +430,8 @@ systemctl stop x-ui >/dev/null 2>&1
 systemctl disable x-ui >/dev/null 2>&1
 rm -rf /usr/local/x-ui/ /etc/systemd/system/x-ui.service /usr/bin/x-ui /etc/init.d/x-ui
 uncronpxd
+command -v iptables-save >/dev/null 2>&1 && iptables-save -t nat > /root/pxd-nat-backup-$(date +%Y%m%d%H%M%S).rules 2>/dev/null
+command -v ip6tables-save >/dev/null 2>&1 && ip6tables-save -t nat > /root/pxd-nat6-backup-$(date +%Y%m%d%H%M%S).rules 2>/dev/null
 iptables -t nat -F PREROUTING >/dev/null 2>&1
 ip6tables -t nat -F PREROUTING >/dev/null 2>&1
 netfilter-persistent save >/dev/null 2>&1
@@ -497,7 +503,7 @@ fi
 
 show_log() {
 if [[ x"${release}" == x"alpine" ]]; then
-yellow "暂不支持alpine查看日志"
+touch /var/log/pxd.log && tail -f /var/log/pxd.log
 else
 journalctl -u pxd.service -e --no-pager -f
 fi
@@ -658,8 +664,8 @@ fi
 }
 
 check_xray_status() {
-count=$(ps -ef | grep "xray-linux" | grep -v "grep" | wc -l)
-if [[ count -ne 0 ]]; then
+count=$(pgrep -f xray-linux | wc -l)
+if [[ $count -ne 0 ]]; then
 return 0
 else
 return 1
@@ -676,16 +682,11 @@ fi
 }
 
 pxdgo(){
-cat>/usr/local/pxd/gopxd.sh<<-\EOF
-#!/bin/bash
-pxd=`pgrep -x pxd | wc -l`
-xray=`pgrep -f xray-linux | wc -l`
-if [ $pxd = 0 ];then
-systemctl restart pxd
-fi
-if [ $xray = 0 ];then
-systemctl restart pxd
-fi
+if [[ x"${release}" == x"alpine" ]]; then RS="rc-service pxd restart"; else RS="systemctl restart pxd"; fi
+cat>/usr/local/pxd/gopxd.sh<<EOF
+#!/bin/sh
+[ \$(pgrep -x pxd | wc -l) = 0 ] && $RS
+[ \$(pgrep -f xray-linux | wc -l) = 0 ] && $RS
 EOF
 chmod +x /usr/local/pxd/gopxd.sh
 }
