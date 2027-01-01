@@ -685,8 +685,8 @@ pxdgo(){
 if [[ x"${release}" == x"alpine" ]]; then RS="rc-service pxd restart"; else RS="systemctl restart pxd"; fi
 cat>/usr/local/pxd/gopxd.sh<<EOF
 #!/bin/sh
-[ \$(pgrep -x pxd | wc -l) = 0 ] && $RS
-[ \$(pgrep -f xray-linux | wc -l) = 0 ] && $RS
+[ -z "\$(pidof pxd)" ] && $RS
+[ -z "\$(pgrep -f xray-linux)" ] && $RS
 EOF
 chmod +x /usr/local/pxd/gopxd.sh
 }
