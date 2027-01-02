@@ -367,12 +367,11 @@ show_menu
 pxdinstall(){
 v6
 echo "----------------------------------------------------------------------"
-openyn
-echo "----------------------------------------------------------------------"
 serinstall
 echo "----------------------------------------------------------------------"
 userinstall
 portinstall
+openyn
 pathinstall
 certinstall
 mkdir -p /root/ygkkkcaz
@@ -741,12 +740,36 @@ sleep 1
 green "执行开放端口，关闭防火墙完毕"
 }
 
+fwsave(){
+netfilter-persistent save >/dev/null 2>&1
+if command -v rc-service >/dev/null 2>&1; then rc-update add iptables >/dev/null 2>&1; rc-update add ip6tables >/dev/null 2>&1; rc-service iptables save >/dev/null 2>&1; rc-service ip6tables save >/dev/null 2>&1; fi
+}
+fwallow(){
+for p in "$@"; do
+iptables -C INPUT -p tcp --dport $p -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -p tcp --dport $p -j ACCEPT >/dev/null 2>&1
+iptables -C INPUT -p udp --dport $p -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -p udp --dport $p -j ACCEPT >/dev/null 2>&1
+ip6tables -C INPUT -p tcp --dport $p -j ACCEPT >/dev/null 2>&1 || ip6tables -I INPUT -p tcp --dport $p -j ACCEPT >/dev/null 2>&1
+ip6tables -C INPUT -p udp --dport $p -j ACCEPT >/dev/null 2>&1 || ip6tables -I INPUT -p udp --dport $p -j ACCEPT >/dev/null 2>&1
+command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active" && ufw allow $p >/dev/null 2>&1
+command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1 && firewall-cmd --permanent --add-port=$p/tcp --add-port=$p/udp >/dev/null 2>&1
+done
+command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1 && firewall-cmd --reload >/dev/null 2>&1
+fwsave
+}
 openyn(){
 echo
-readp "是否开放所有端口并关闭防火墙？警告：将清空全部 iptables 规则、停用 firewalld/ufw，并停止 Apache！\n1、是，执行（先备份规则到 /root）\n2、否，跳过，自行处理（回车默认）\n请选择：" action
-if [[ $action == "1" ]]; then
+readp "防火墙处理（不清空现有规则）：\n1、只放行面板端口 ${port} 与 80/443（回车默认，节点端口需之后自行放行）\n2、放行全部入站端口（只加 ACCEPT 规则不清空，节点端口直接通，可撤销）\n3、清空全部规则并关闭防火墙（原版行为，先备份到 /root）\n4、跳过，自行处理\n请选择：" action
+if [[ -z $action ]] || [[ $action == "1" ]]; then
+fwallow ${port} 80 443
+green "已放行面板端口 ${port} 与 80/443（tcp+udp，v4+v6）；新建节点后请自行放行节点端口，如：iptables -I INPUT -p tcp --dport 节点端口 -j ACCEPT"
+elif [[ $action == "2" ]]; then
+iptables -C INPUT -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -j ACCEPT >/dev/null 2>&1
+ip6tables -C INPUT -j ACCEPT >/dev/null 2>&1 || ip6tables -I INPUT -j ACCEPT >/dev/null 2>&1
+fwsave
+green "已放行全部入站端口（未清空原有规则）；撤销：iptables -D INPUT -j ACCEPT && ip6tables -D INPUT -j ACCEPT"
+elif [[ $action == "3" ]]; then
 close
-elif [[ -z $action ]] || [[ $action == "2" ]]; then
+elif [[ $action == "4" ]]; then
 yellow "已跳过防火墙处理，请自行放行面板与节点端口"
 else
 red "输入错误,请重新选择" && openyn
