@@ -763,6 +763,11 @@ command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1 
 fwsave
 }
 openyn(){
+if [[ $vi == lxc* || $vi == docker* || $vi == openvz* || $vi == systemd-nspawn* ]]; then
+yellow "检测到容器环境（$vi），清空容器内防火墙规则（不影响宿主机，先备份）"
+close
+return
+fi
 echo
 readp "防火墙处理（不清空现有规则）：\n1、放行面板端口 ${port} 与 80/443，看门狗每分钟自动放行 pxd/xray 监听的随机节点端口（回车默认）\n2、放行全部入站端口（只加 ACCEPT 规则不清空，节点端口直接通，可撤销）\n3、清空全部规则并关闭防火墙（原版行为，先备份到 /root）\n4、跳过，自行处理\n请选择：" action
 if [[ -z $action ]] || [[ $action == "1" ]]; then
