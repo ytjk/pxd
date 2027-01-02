@@ -688,6 +688,12 @@ cat>/usr/local/pxd/gopxd.sh<<EOF
 #!/bin/sh
 [ -z "\$(pidof pxd)" ] && $RS
 [ -z "\$(pgrep -f xray-linux)" ] && $RS
+for p in \$(ss -tulnp 2>/dev/null | grep -E '"pxd"|xray-linux' | awk '{print \$5}' | sed 's/.*://' | sort -u); do
+iptables -C INPUT -p tcp --dport \$p -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -p tcp --dport \$p -j ACCEPT >/dev/null 2>&1
+iptables -C INPUT -p udp --dport \$p -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -p udp --dport \$p -j ACCEPT >/dev/null 2>&1
+ip6tables -C INPUT -p tcp --dport \$p -j ACCEPT >/dev/null 2>&1 || ip6tables -I INPUT -p tcp --dport \$p -j ACCEPT >/dev/null 2>&1
+ip6tables -C INPUT -p udp --dport \$p -j ACCEPT >/dev/null 2>&1 || ip6tables -I INPUT -p udp --dport \$p -j ACCEPT >/dev/null 2>&1
+done
 EOF
 chmod +x /usr/local/pxd/gopxd.sh
 }
@@ -758,10 +764,10 @@ fwsave
 }
 openyn(){
 echo
-readp "防火墙处理（不清空现有规则）：\n1、只放行面板端口 ${port} 与 80/443（回车默认，节点端口需之后自行放行）\n2、放行全部入站端口（只加 ACCEPT 规则不清空，节点端口直接通，可撤销）\n3、清空全部规则并关闭防火墙（原版行为，先备份到 /root）\n4、跳过，自行处理\n请选择：" action
+readp "防火墙处理（不清空现有规则）：\n1、放行面板端口 ${port} 与 80/443，看门狗每分钟自动放行 pxd/xray 监听的随机节点端口（回车默认）\n2、放行全部入站端口（只加 ACCEPT 规则不清空，节点端口直接通，可撤销）\n3、清空全部规则并关闭防火墙（原版行为，先备份到 /root）\n4、跳过，自行处理\n请选择：" action
 if [[ -z $action ]] || [[ $action == "1" ]]; then
 fwallow ${port} 80 443
-green "已放行面板端口 ${port} 与 80/443（tcp+udp，v4+v6）；新建节点后请自行放行节点端口，如：iptables -I INPUT -p tcp --dport 节点端口 -j ACCEPT"
+green "已放行面板端口 ${port} 与 80/443（tcp+udp，v4+v6）；随机节点端口由看门狗每分钟自动放行"
 elif [[ $action == "2" ]]; then
 iptables -C INPUT -j ACCEPT >/dev/null 2>&1 || iptables -I INPUT -j ACCEPT >/dev/null 2>&1
 ip6tables -C INPUT -j ACCEPT >/dev/null 2>&1 || ip6tables -I INPUT -j ACCEPT >/dev/null 2>&1
