@@ -49,6 +49,7 @@ ps aux | grep -i x-ui   # 应无面板进程
 - 数据库实际文件是 `/etc/pxd/pxd.db`。上游二进制写死的路径 `/etc/x-ui-yg/x-ui-yg.db` 保留为指向它的软链接，安装/升级时自动迁移已有数据（含 `-wal`/`-shm`/`-journal`），面板备份下载的文件名可能仍显示旧名，内容就是这个库。
 - Xray 子进程名仍为 `xray-linux-amd64` / `xray-linux-arm64`，Argo 的 `cloudflared` 也不变，它们不叫 x-ui。
 - 支持纯 IPv4、纯 IPv6、AMD64、ARM64，支持 Alpine，推荐最新 Ubuntu。
+- 注意：原脚本安装时「开放端口，关闭防火墙」会清空全部 iptables 规则、停用 firewalld/ufw 并停止 Apache。pxd 版已改为**默认跳过**（回车不执行），明确选 1 才执行且先把规则备份到 `/root/pxd-firewall-backup-时间/`，恢复用 `iptables-restore < 备份文件`。跳过时请自行放行面板与节点端口。
 
 ## 上游与教程
 

@@ -714,6 +714,12 @@ rm /tmp/crontab.tmp
 }
 
 close(){
+fwbak="/root/pxd-firewall-backup-$(date +%Y%m%d%H%M%S)"
+mkdir -p "$fwbak"
+command -v iptables-save >/dev/null 2>&1 && iptables-save > "$fwbak/iptables.rules" 2>/dev/null
+command -v ip6tables-save >/dev/null 2>&1 && ip6tables-save > "$fwbak/ip6tables.rules" 2>/dev/null
+command -v ufw >/dev/null 2>&1 && ufw status numbered > "$fwbak/ufw-status.txt" 2>/dev/null
+yellow "防火墙规则已备份到 $fwbak，恢复：iptables-restore < $fwbak/iptables.rules"
 systemctl stop firewalld.service >/dev/null 2>&1
 systemctl disable firewalld.service >/dev/null 2>&1
 setenforce 0 >/dev/null 2>&1
@@ -737,11 +743,11 @@ green "执行开放端口，关闭防火墙完毕"
 
 openyn(){
 echo
-readp "是否开放端口，关闭防火墙？\n1、是，执行(回车默认)\n2、否，跳过！自行处理\n请选择：" action
-if [[ -z $action ]] || [[ $action == "1" ]]; then
+readp "是否开放所有端口并关闭防火墙？警告：将清空全部 iptables 规则、停用 firewalld/ufw，并停止 Apache！\n1、是，执行（先备份规则到 /root）\n2、否，跳过，自行处理（回车默认）\n请选择：" action
+if [[ $action == "1" ]]; then
 close
-elif [[ $action == "2" ]]; then
-echo
+elif [[ -z $action ]] || [[ $action == "2" ]]; then
+yellow "已跳过防火墙处理，请自行放行面板与节点端口"
 else
 red "输入错误,请重新选择" && openyn
 fi
